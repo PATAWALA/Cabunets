@@ -3,10 +3,20 @@ import { User } from "../models/User.model";
 import { AuthRequest } from "../middlewares/auth.middleware";
 import { hashPassword, comparePassword, generateToken } from "../utilis/auth";
 
-// Inscription (nom, email, téléphone, mot de passe, rôle)
 export const register = async (req: Request, res: Response) => {
   try {
-    const { fullName, email, phone, password, role } = req.body;
+    const { fullName, email, phone, password, confirmPassword, role, shopName } = req.body;
+
+    console.log('📝 Inscription reçue:', { fullName, email, phone, role, shopName });
+
+    // Validation du mot de passe
+    if (password !== confirmPassword) {
+      return res.status(400).json({ message: "Les mots de passe ne correspondent pas" });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ message: "Le mot de passe doit contenir au moins 6 caractères" });
+    }
 
     // Vérifier si l'utilisateur existe déjà
     const existingUser = await User.findOne({ $or: [{ email }, { phone }] });
@@ -16,50 +26,73 @@ export const register = async (req: Request, res: Response) => {
 
     const hashedPassword = await hashPassword(password);
 
+    // Créer l'utilisateur avec approbation automatique
     const newUser = await User.create({
       fullName,
       email,
       phone,
+      whatsapp: phone, // Toujours stocker pour compatibilité
+      shopName: shopName || undefined,
       password: hashedPassword,
-      role,
-      isApproved: role === "SELLER" ? false : true, // Admin approuvé automatiquement
+      role: role || "SELLER", // Par défaut SELLER si non spécifié
+      isApproved: true, // APPROBATION AUTOMATIQUE
       isActive: true,
-      isOnline: role === "SELLER" ? true : undefined,
+      isOnline: true,
+      approvalDate: new Date(), // Date d'approbation immédiate
     });
 
     const token = generateToken(newUser._id.toString(), newUser.role.toLowerCase() as "admin" | "vendor");
 
+    console.log('✅ Utilisateur créé:', newUser._id);
+
     res.status(201).json({
-      message: "Utilisateur créé avec succès",
+      message: "Compte créé avec succès !",
       user: {
         id: newUser._id,
+        _id: newUser._id,
         fullName: newUser.fullName,
         email: newUser.email,
+        phone: newUser.phone,
         role: newUser.role,
+        shopName: newUser.shopName,
+        isApproved: true, // Toujours true maintenant
       },
       token,
     });
   } catch (error: any) {
+    console.error('❌ Erreur inscription:', error);
     res.status(500).json({ message: error.message });
   }
 };
 
-// Connexion
+// Connexion simplifiée
 export const login = async (req: Request, res: Response) => {
   try {
-    const { emailOrPhone, password } = req.body;
+    const { email, phone, password } = req.body;
 
+    // Vérifier si on a un email OU un téléphone
+    if ((!email && !phone) || !password) {
+      return res.status(400).json({ message: "Email/téléphone et mot de passe requis" });
+    }
+
+    // Trouver l'utilisateur par email OU téléphone
     const user = await User.findOne({
-      $or: [{ email: emailOrPhone }, { phone: emailOrPhone }],
+      $or: [{ email }, { phone }]
     });
 
     if (!user) {
-      return res.status(400).json({ message: "Utilisateur non trouvé" });
+      return res.status(401).json({ message: "Identifiants incorrects" });
     }
 
-    const isMatch = await comparePassword(password, user.password);
-    if (!isMatch) {
-      return res.status(400).json({ message: "Mot de passe incorrect" });
+    // Vérifier le mot de passe
+    const isPasswordValid = await comparePassword(password, user.password);
+    if (!isPasswordValid) {
+      return res.status(401).json({ message: "Identifiants incorrects" });
+    }
+
+    // Vérifier si le compte est bloqué
+    if (user.isBlocked) {
+      return res.status(403).json({ message: "Compte bloqué" });
     }
 
     const token = generateToken(user._id.toString(), user.role.toLowerCase() as "admin" | "vendor");
@@ -70,7 +103,11 @@ export const login = async (req: Request, res: Response) => {
         id: user._id,
         fullName: user.fullName,
         email: user.email,
+        phone: user.phone,
+        shopName: user.shopName,
         role: user.role,
+        isApproved: user.isApproved, // Maintenant toujours true
+        isBlocked: user.isBlocked,
       },
       token,
     });
@@ -78,7 +115,6 @@ export const login = async (req: Request, res: Response) => {
     res.status(500).json({ message: error.message });
   }
 };
-
 
 /* =====================
    Récupérer mon compte

@@ -6,6 +6,7 @@ import { connectDB } from "./config/db";
 import authRoutes from "./routes/authRoutes";
 import vendeurRoutes from "./routes/vendeurRoutes";
 import offerRoutes from "./routes/offer.routes";
+import adminRoutes from "./routes/adminRoutes";
 import orderRoutes from "./routes/order.routes";
 
 dotenv.config();
@@ -36,6 +37,9 @@ app.use("/api/offers", offerRoutes);
 
 // Visiteurs (Commender) & Vendeurs (Voirs ses commandes)
 app.use("/api/orders", orderRoutes);
+
+// Admin 
+app.use("/api/admin", adminRoutes);
 
 
  

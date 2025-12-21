@@ -1,22 +1,24 @@
+// services/vendeurServices.ts
 import api from "../utils/api";
+import publicApi from "../utils/publicApi"; // ← Nouvelle importation
 import { Seller, SellerProfilePayload } from "../types/Vendeur.types";
 
 export const sellerService = {
-  /* GET tous les vendeurs (option catégorie) */
+  /* GET tous les vendeurs (option catégorie) - ROUTE PUBLIQUE */
   async getAll(category?: string): Promise<Seller[]> {
-    const res = await api.get<Seller[]>("/sellers", {
+    const res = await publicApi.get<Seller[]>("/sellers", { // ← Utilise publicApi
       params: category ? { category } : undefined,
     });
     return res.data;
   },
 
-  /* GET vendeur par ID */
+  /* GET vendeur par ID - ROUTE PUBLIQUE */
   async getById(id: string): Promise<Seller> {
-    const res = await api.get<Seller>(`/sellers/${id}`);
+    const res = await publicApi.get<Seller>(`/sellers/${id}`); // ← Utilise publicApi
     return res.data;
   },
 
-  /* CREATE profil vendeur */
+  /* CREATE profil vendeur - ROUTE PROTÉGÉE (reste avec api normale) */
   async createProfile(data: SellerProfilePayload) {
     const formData = new FormData();
     for (const [key, value] of Object.entries(data)) {
@@ -33,7 +35,7 @@ export const sellerService = {
     return res.data;
   },
 
-  /* UPDATE profil vendeur */
+  /* UPDATE profil vendeur - ROUTE PROTÉGÉE */
   async updateProfile(data: SellerProfilePayload) {
     const formData = new FormData();
     for (const [key, value] of Object.entries(data)) {
@@ -50,13 +52,13 @@ export const sellerService = {
     return res.data;
   },
 
-  /* DELETE son profil */
+  /* DELETE son profil - ROUTE PROTÉGÉE */
   async deleteMyProfile() {
     const res = await api.delete("/sellers/profile");
     return res.data;
   },
 
-  /* DELETE vendeur (ADMIN) */
+  /* DELETE vendeur (ADMIN) - ROUTE PROTÉGÉE */
   async deleteByAdmin(id: string) {
     const res = await api.delete(`/sellers/${id}`);
     return res.data;

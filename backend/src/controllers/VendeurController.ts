@@ -48,14 +48,17 @@ export const getSellerById = async (req: Request, res: Response) => {
 export const createSellerProfile = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user.id;
-    const { fullName, description, availability, whatsapp, networks, categories } = req.body;
+    const { description, availability, whatsapp, networks, categories } = req.body;
 
-    // Vérifier si le profil existe déjà
-    const existingSeller = await User.findOne({ _id: userId, role: "SELLER" });
-    if (!existingSeller) return res.status(404).json({ message: "Utilisateur non trouvé" });
+    // Vérifier si l'utilisateur existe
+    const existingSeller = await User.findById(userId);
+    if (!existingSeller || existingSeller.role !== "SELLER") {
+      return res.status(404).json({ message: "Utilisateur vendeur non trouvé" });
+    }
 
-    if (existingSeller.description || existingSeller.photo) {
-      return res.status(400).json({ message: "Profil déjà créé. Utilisez la modification." });
+    // WhatsApp est maintenant OBLIGATOIRE
+    if (!whatsapp) {
+      return res.status(400).json({ message: "Le numéro WhatsApp est obligatoire" });
     }
 
     // Validation des catégories
@@ -65,29 +68,29 @@ export const createSellerProfile = async (req: AuthRequest, res: Response) => {
     }
 
     const updateData: any = {
-      fullName,
       description,
       availability,
-      whatsapp,
+      whatsapp, // OBLIGATOIRE
       networks,
       categories: validCategories,
-      isApproved: true, // Profil complet -> approuvé
     };
 
     if (req.file) updateData.photo = `/uploads/${req.file.filename}`;
 
-    const updatedSeller = await User.findOneAndUpdate(
-      { _id: userId, role: "SELLER" },
+    const updatedSeller = await User.findByIdAndUpdate(
+      userId,
       updateData,
       { new: true }
-    ).select("fullName description availability whatsapp networks photo categories");
+    ).select("fullName shopName description availability whatsapp networks photo categories isApproved");
 
-    res.status(200).json({ message: "Profil vendeur créé", seller: updatedSeller });
+    res.status(200).json({ 
+      message: "Profil vendeur créé avec succès",
+      seller: updatedSeller 
+    });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
 };
-
 /* =====================
    Modifier le profil vendeur
 ===================== */

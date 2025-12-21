@@ -29,6 +29,7 @@ export interface Seller {
   availability?: string;
   whatsapp?: string;
   networks?: NetworkType[];
+   shopName?: string;
   categories?: SellerCategory[];
 }
 

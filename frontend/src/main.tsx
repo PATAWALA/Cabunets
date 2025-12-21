@@ -1,21 +1,20 @@
-import React  from 'react';
+import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import { Provider } from 'react-redux';
+import { PersistGate } from 'redux-persist/integration/react';
+import { store, persistor } from './reducer/store';
 import App from './App';
 import './index.css';
-import { BrowserRouter } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
-import { Provider } from 'react-redux';
-import { store } from './reducer/store';
-
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-   <BrowserRouter>
     <Provider store={store}>
-       <AuthProvider>
-       <App />
-     </AuthProvider>
+      <PersistGate loading={null} persistor={persistor}>
+        <BrowserRouter> {/* UNIQUEMENT ICI */}
+          <App /> {/* App contient Routes, mais pas de BrowserRouter */}
+        </BrowserRouter>
+      </PersistGate>
     </Provider>
-  </BrowserRouter>
   </React.StrictMode>
 );

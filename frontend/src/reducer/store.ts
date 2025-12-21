@@ -1,32 +1,37 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { persistStore, persistReducer, FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER } 
-from 'redux-persist';
-import storage from 'redux-persist/lib/storage'; // Utilise localStorage comme moteur de stockage
+import { 
+  persistStore, 
+  persistReducer, 
+  FLUSH, 
+  REHYDRATE, 
+  PAUSE, 
+  PERSIST, 
+  PURGE, 
+  REGISTER 
+} from 'redux-persist';
+import storage from 'redux-persist/lib/storage';
+import userReducer from './userSlice';
 
-// Importez vos slices
-import userSlice from './userSlice';
-
-
-// Configuration de persistance
 const persistConfig = {
   key: 'root',
-  storage: storage,
+  storage,
+  whitelist: ['user'] // Seulement persister l'état user
 };
 
-// Appliquer persistReducer pour chaque slice
-const persistedUserReducer = persistReducer(persistConfig, userSlice);
+const persistedReducer = persistReducer(persistConfig, userReducer);
+
 export const store = configureStore({
   reducer: {
-    user: persistedUserReducer,
-  
+    user: persistedReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       serializableCheck: {
-        // Vous pouvez désactiver cette vérification uniquement pour redux-persist
         ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
       },
     }),
 });
 
 export const persistor = persistStore(store);
+export type RootState = ReturnType<typeof store.getState>;
+export type AppDispatch = typeof store.dispatch;

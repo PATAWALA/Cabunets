@@ -1,11 +1,21 @@
 import { useContext } from 'react';
-
 import { AuthContext } from '../contexts/AuthContext';
 
-export const useAuthContext = () => {
+export default function useAuth() {
   const context = useContext(AuthContext);
+  
   if (!context) {
-    throw new Error("useAuthContext must be used inside AuthProvider");
+    throw new Error('useAuth must be used within an AuthProvider');
   }
-  return context;
-};
+  
+  
+  const normalizedUser = context.user ? {
+    ...context.user,
+    role: context.user.role.toUpperCase() as 'ADMIN' | 'SELLER' | 'BUYER'
+  } : null;
+  
+  return {
+    ...context,
+    user: normalizedUser
+  };
+}

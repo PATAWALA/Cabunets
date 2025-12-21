@@ -1,3 +1,4 @@
+// models/User.model.ts
 import { Schema, model, Document } from "mongoose";
 
 export interface IUser extends Document {
@@ -10,12 +11,16 @@ export interface IUser extends Document {
   description?: string;
   advantage?: string;
   whatsapp?: string;
+  shopName?: string; // NOUVEAU: nom de la boutique
   networks?: ("AIRTEL" | "VODACOM" | "ORANGE" | "AFRICELL")[];
   availability?: string;
-  categories?: string[]; // nouveaux types de vendeurs
+  categories?: string[];
   isOnline?: boolean;
   isApproved?: boolean;
   isActive: boolean;
+  isBlocked?: boolean; // NOUVEAU: pour bloquer les utilisateurs
+  approvalDate?: Date; // NOUVEAU: date d'approbation
+  lastLogin?: Date; // NOUVEAU: dernière connexion
 }
 
 const sellerCategories = [
@@ -43,12 +48,13 @@ const UserSchema = new Schema<IUser>(
     phone: { type: String, unique: true },
     password: { type: String, required: true },
     role: { type: String, enum: ["ADMIN", "SELLER"], default: "SELLER" },
+    shopName: { type: String }, // NOUVEAU
 
     // Champs spécifiques aux vendeurs
     photo: { type: String },
-    description: { type: String, maxlength: 300 },
+    description: { type: String, maxlength: 500 },
     advantage: { type: String },
-    whatsapp: { type: String },
+    whatsapp: {  type: String, default: '' }, // OBLIGATOIRE pour les vendeurs
     networks: {
       type: [String],
       enum: ["AIRTEL", "VODACOM", "ORANGE", "AFRICELL"],
@@ -61,6 +67,9 @@ const UserSchema = new Schema<IUser>(
     isOnline: { type: Boolean, default: true },
     isApproved: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
+    isBlocked: { type: Boolean, default: false }, // NOUVEAU
+    approvalDate: { type: Date }, // NOUVEAU
+    lastLogin: { type: Date }, // NOUVEAU
   },
   { timestamps: true }
 );
